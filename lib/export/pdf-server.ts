@@ -7,11 +7,19 @@ import path from "node:path";
 
 const FONT_HOST = "http://cvcraft.local";
 
+// Fluid Compute runs several requests in one instance. Unpacking Chromium must happen once:
+// two parallel unpacks race, and spawning a binary still being written fails with ETXTBSY.
+let chromiumPath: Promise<string> | null = null;
+
 async function launch() {
   const puppeteer = (await import("puppeteer-core")).default;
   if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     const chromium = (await import("@sparticuz/chromium")).default;
-    return puppeteer.launch({ args: chromium.args, executablePath: await chromium.executablePath(), headless: true });
+    chromiumPath ??= chromium.executablePath().catch((e) => {
+      chromiumPath = null;
+      throw e;
+    });
+    return puppeteer.launch({ args: chromium.args, executablePath: await chromiumPath, headless: true });
   }
   const executablePath = process.env.CHROME_EXECUTABLE_PATH;
   if (!executablePath) throw new Error("CHROME_EXECUTABLE_PATH is not set (path to Chrome/Chromium for local PDF export)");
