@@ -62,7 +62,7 @@ export function aiRoute<I>(schema: ZodType<I>, run: (input: I, req: Request) => 
         );
       if (e instanceof AIOutputError) return json({ error: "ai-output", message: "AI вернул некорректный ответ. Повторите запрос." }, 502);
       console.error("[ai]", e instanceof Error ? e.message : e);
-      return json({ error: "internal", message: "Что-то пошло не так на сервере. Повторите запрос." }, 500);
+      return json({ error: "internal", message: "Сервер не смог обработать запрос. Повторите его через минуту; если ошибка повторится, напишите администратору." }, 500);
     }
   };
 }

@@ -263,7 +263,6 @@ function OverflowBanner({ pageCount }: { pageCount: number }) {
     >
       <span className="font-medium">
         Резюме занимает {pageCount} {pageCount < 5 ? "страницы" : "страниц"}
-        {pageCount > 2 ? " — рекрутеры обычно читают первые две" : ""}
       </span>
       <span className="ml-auto flex gap-1">
         <Button

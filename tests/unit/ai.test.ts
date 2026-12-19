@@ -124,3 +124,29 @@ describe("rate limit", () => {
     expect(rateLimited("ip-test", 3, t + 61_000)).toBe(0);
   });
 });
+
+describe("style", async () => {
+  const { styleIssues, STYLE_RULES } = await import("@/lib/ai/style");
+  const P = await import("@/lib/ai/prompts");
+  it("finds resume and cover-letter stock phrases", () => {
+    expect(styleIssues("Играла ключевую роль в динамично развивающейся компании, что подчёркивает мою ответственность")).toEqual(
+      expect.arrayContaining(["«ключевая роль»", "«динамично развивающаяся»", "хвост «…, что подчёркивает…»"]),
+    );
+    expect(styleIssues("С большим интересом ознакомилась с вашей вакансией. Буду рада возможности внести вклад в развитие компании!")).toEqual(
+      expect.arrayContaining(["шаблонное начало письма", "шаблонная концовка письма", "«внести вклад в развитие»"]),
+    );
+    expect(styleIssues("Spearheaded a results-driven, seamless rollout")).toEqual(expect.arrayContaining(["англ. штамп резюме", "англ. AI-штамп"]));
+  });
+  it("leaves domain terms and plain sentences alone", () => {
+    expect(styleIssues("Вела 40 ключевых клиентов, подобрала ключевые слова для объявлений")).toEqual([]);
+    expect(styleIssues("Увеличила выручку направления на 34% за 2024 год")).toEqual([]);
+    expect(styleIssues("Не только продавала, но и обучала новых менеджеров")).toEqual([]);
+    expect(styleIssues("Это не просто CRM, а основа всех продаж")).toEqual(["«не просто X, а Y»"]);
+  });
+  it("puts the style rules into the prompts that write text, not into the spell-check", () => {
+    expect(P.improvePrompt("improve", undefined, "ru")).toContain(STYLE_RULES);
+    expect(P.improvePrompt("fix", undefined, "ru")).not.toContain(STYLE_RULES);
+    expect(P.coverLetterPrompt("business", "medium")).toContain("Позвольте представиться");
+    expect(P.adaptPrompt()).toContain(STYLE_RULES);
+  });
+});

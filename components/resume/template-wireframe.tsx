@@ -132,8 +132,8 @@ export function TemplateWireframe({ id, className }: { id: TemplateId; className
 }
 
 export const TEMPLATE_INFO: { id: TemplateId; name: string; note: string }[] = [
-  { id: "classic", name: "Классический", note: "Одна колонка и serif-заголовки — для консервативных отраслей" },
-  { id: "minimal", name: "Минималистичный", note: "Много воздуха, даты отдельной колонкой" },
+  { id: "classic", name: "Классический", note: "Одна колонка, заголовки с засечками, контакты строкой под именем" },
+  { id: "minimal", name: "Минималистичный", note: "Широкие поля, даты в отдельной колонке слева" },
   { id: "corporate", name: "Корпоративный", note: "Шапка-полоса с фото, контакты и навыки справа" },
   { id: "creative", name: "Креативный", note: "Цветная боковая колонка и крупное имя" },
   { id: "tech", name: "Технологичный", note: "Таймлайн опыта и навыки тегами" },

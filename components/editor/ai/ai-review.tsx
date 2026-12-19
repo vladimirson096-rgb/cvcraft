@@ -161,6 +161,7 @@ export function AIReviewDialog() {
                     </span>
                     <p className="text-sm whitespace-pre-line">{c.after}</p>
                     {c.flagged && c.newEntities && <p className="text-xs text-danger">Нет в ваших данных: {c.newEntities.join(", ")}</p>}
+                    {c.styleNotes && <p className="text-xs text-warning">Звучит шаблонно: {c.styleNotes.join(", ")}</p>}
                     {c.reason && <p className="text-xs text-ink-muted">{c.reason}</p>}
                   </div>
                 </label>

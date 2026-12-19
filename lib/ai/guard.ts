@@ -45,7 +45,7 @@ export function newEntities(after: string, source: string, opts?: { cyrillicName
   });
 }
 
-export type FieldChange = { path: string; before: string; after: string; reason: string; flagged?: "new-entity"; newEntities?: string[] };
+export type FieldChange = { path: string; before: string; after: string; reason: string; flagged?: "new-entity"; newEntities?: string[]; styleNotes?: string[] };
 
 /** Mark changes that introduce facts not present in the source. */
 export function guardChanges(changes: Omit<FieldChange, "flagged" | "newEntities">[], source: string, opts?: { cyrillicNames?: boolean }): FieldChange[] {

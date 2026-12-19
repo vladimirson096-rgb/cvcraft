@@ -10,9 +10,9 @@ export type SiteAssets = { photo?: string; covers?: Record<string, string>; pdfH
 export type SiteParts = { html: string; css: string; js: string; fonts: string[] };
 
 export const SITE_TEMPLATES = [
-  { id: "aurora", name: "Контраст", note: "Тёмный первый экран с крупным именем, секции чередуются" },
-  { id: "grid", name: "Сетка", note: "Плотная сетка блоков — удобно для проектов и навыков" },
-  { id: "editorial", name: "Журнал", note: "Узкая колонка с serif-заголовками, много воздуха" },
+  { id: "aurora", name: "Контраст", note: "Первый экран в основном цвете с крупным именем, секции чередуют фон" },
+  { id: "grid", name: "Сетка", note: "Секции блоками по две в ряд, опыт и проекты на всю ширину" },
+  { id: "editorial", name: "Журнал", note: "Узкая колонка текста, заголовки с засечками" },
 ] as const;
 
 export const SITE_SECTION_TITLES: Record<Site["sections"][number]["type"], string> = {
@@ -190,7 +190,7 @@ export function renderSite(resume: Resume, site: Site, assets: SiteAssets, opts:
     .join("\n");
   const css = `${faces.css}\n${baseCss(site, body.stack, head.stack)}\n${TEMPLATE_CSS[site.templateId]}`;
   const js = site.animations === "none" ? "" : REVEAL_JS;
-  const html = `${hero}<main>${main}</main><footer><div class="wrap">${esc(resume.personal.fullName)} · ${new Date(site.updatedAt).getFullYear()}</div></footer>`;
+  const html = `${hero}<main>${main}</main><footer><div class="wrap">© ${new Date(site.updatedAt).getFullYear()} ${esc(resume.personal.fullName)}</div></footer>`;
   return { html, css, js, fonts: faces.files };
 }
 

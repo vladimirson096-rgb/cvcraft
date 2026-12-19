@@ -8,7 +8,7 @@
 
 | Слой | Решение | Почему |
 |---|---|---|
-| Фреймворк | Next.js 16 (App Router), React 19, TypeScript strict | Требование ТЗ, Route Handlers, деплой на Vercel |
+| Фреймворк | Next.js 16 (App Router, `cacheComponents`), React 19, TypeScript strict | Требование ТЗ, Route Handlers, деплой на Vercel |
 | Стили | Tailwind CSS v4 + CSS-переменные для шаблонов | Темы шаблонов = набор переменных, одинаковых для предпросмотра, PDF и сайта |
 | UI-примитивы | Radix UI (Dialog, Popover, Tabs, Slider, Select) | Доступность без навязанного дизайна |
 | Состояние | Zustand + `zundo` (undo/redo) + `immer` | Простая история изменений с лимитом и группировкой |
@@ -16,12 +16,12 @@
 | Drag-and-drop | `@dnd-kit/core`, `@dnd-kit/sortable` | Клавиатурный DnD, работа на тач-устройствах |
 | Валидация | Zod (общие схемы клиент/сервер) | Единая модель данных, структурный вывод LLM |
 | Inline-редактор | `contenteditable` с собственным контролом (plain text + списки) | Без тяжёлого rich-text, полный контроль над разметкой |
-| PDF-экспорт | `puppeteer-core` + `@sparticuz/chromium` в Route Handler (Node runtime) | Вектор, выделяемый текст, встраивание шрифтов, 1:1 с предпросмотром |
+| PDF-экспорт | `puppeteer-core` + `@sparticuz/chromium` в Route Handler; локально — `CHROME_EXECUTABLE_PATH` | Вектор, выделяемый текст, шрифты шаблона встраиваются |
 | DOCX-экспорт | `docx` | Настоящий редактируемый Word |
 | Импорт | `unpdf` (PDF → текст), `mammoth` (DOCX → текст) | Работают в serverless |
 | ZIP | `jszip` | Экспорт сайта |
 | Хранилище публикаций | Neon Postgres (метаданные + JSON) + Vercel Blob (картинки, resume.pdf) | Готово к Vercel |
-| ORM | Drizzle ORM + `@neondatabase/serverless` | Лёгкий, serverless-friendly |
+| БД публикаций | `@neondatabase/serverless` (SQL без ORM) + `@vercel/blob` | Одна таблица — ORM не нужен; HTML и PDF лежат в Blob |
 | Тесты | Playwright (e2e), Vitest (unit) | Требование ТЗ |
 | Шрифты | Self-hosted woff2 с кириллицей: Inter, Manrope, PT Serif, IBM Plex Sans/Mono, Golos Text, Unbounded | Одинаковые в браузере, PDF и ZIP |
 
@@ -29,44 +29,38 @@
 
 ```
 app/
-  (marketing)/page.tsx              — главная
-  dashboard/page.tsx                — проекты
-  editor/[projectId]/page.tsx       — редактор резюме
-  editor/[projectId]/site/page.tsx  — конструктор сайта
-  p/[slug]/page.tsx                 — опубликованное портфолио (SSR + ISR)
-  print/[token]/page.tsx            — служебная страница печати для PDF
+  page.tsx                          — главная
+  dashboard/                        — проекты
+  editor/[projectId]/               — редактор резюме
+  editor/[projectId]/site/          — конструктор сайта
+  p/[slug]/route.ts                 — опубликованный сайт (HTML + CSP)
+  p/[slug]/resume.pdf/route.ts      — PDF резюме опубликованного сайта
+  ui-kit/                           — служебная страница компонентов
   api/
-    ai/
-      improve/route.ts              — улучшение / исправление / тональность
-      translate/route.ts
-      cover-letter/route.ts
-      analyze-vacancy/route.ts
-      adapt/route.ts
-      parse-resume/route.ts         — импорт: текст → структура
+    ai/{improve,translate,cover-letter,analyze-vacancy,adapt,parse-resume}/route.ts
     files/extract/route.ts          — PDF/DOCX → текст
-    export/pdf/route.ts
-    export/docx/route.ts
-    export/site-zip/route.ts
-    publish/route.ts                — POST публикация, DELETE снятие
-    publish/[slug]/route.ts         — PATCH обновление
+    export/pdf/route.ts             — HTML страниц → PDF
+    publish/route.ts                — POST: публикация
+    publish/[slug]/route.ts         — PATCH: обновление, DELETE: снятие
     trainer/handoff/route.ts        — передача в Navyk
-    health/route.ts                 — статус провайдеров
+    health/route.ts                 — статус провайдеров и интеграций
 components/
-  editor/ (Form, Steps, SectionList, ThemePanel, AIPanel, DiffDialog, VacancyPanel)
-  resume/ (Page, Paginator, templates/{classic,minimal,corporate,creative,tech}/)
-  site/   (templates/{aurora,grid,editorial}/, DevicePreview)
-  ui/
+  ui/                               — кнопки, поля, окна, меню, уведомления
+  editor/                           — оболочка, лист, шаги, форма, AI, вакансия, версии
+  resume/                           — resume-document (рендер и пагинация), templates.css, миниатюры
+  site/site-editor.tsx
 lib/
-  schema/resume.ts, site.ts, vacancy.ts      — Zod
-  store/editor-store.ts                      — Zustand + zundo
-  db/local.ts                                — Dexie
-  db/server.ts, db/schema.ts                 — Drizzle (Neon)
-  ai/{router.ts, gemini.ts, groq.ts, prompts/, guard.ts}
-  layout/paginate.ts                         — разбиение на страницы
-  export/{pdf.ts, docx/, site-zip.ts}
+  schema/{resume,site,vacancy}.ts   — Zod
+  store/{editor-store,settings}.ts  — Zustand + zundo
+  db/local.ts                       — Dexie (IndexedDB)
+  layout/{blocks,paginate}.ts       — резюме → блоки → страницы
+  templates.ts                      — композиции пяти шаблонов
+  ai/{providers,router,guard,style,score,fields,prompts,tasks,http,client}.ts
+  export/{client,docx,pdf-server}.ts
+  site/{render,client}.ts           — генератор сайта, ZIP, публикация
+  publish/{store,http}.ts           — хранилище публикаций, CSP
   integrations/navyk.ts
-  rate-limit.ts
-public/fonts/
+public/fonts/                       — шрифты (генерирует `npm run fonts`)
 tests/e2e/*.spec.ts, tests/unit/*.test.ts
 ```
 
@@ -117,20 +111,17 @@ settings   { aiProvider: 'auto'|'gemini'|'groq', uiLocale }
 ### 3.3. Серверная БД (Neon, только публикации)
 
 ```sql
-create table portfolios (
-  slug          text primary key,           -- 8–10 символов base62 или "imya-familiya-xxxx"
-  owner_hash    text not null,              -- sha256(ownerToken); сам токен хранится только у клиента
-  data          jsonb not null,             -- снимок Site + Resume (без скрытых разделов)
-  pdf_url       text,                       -- Vercel Blob
-  created_at    timestamptz default now(),
-  updated_at    timestamptz default now(),
-  unpublished   boolean default false
-);
-create table trainer_handoffs (
-  id uuid primary key, created_at timestamptz default now(),
-  match_score int, missing_count int, navyk_session_id text  -- без персональных данных
+create table if not exists portfolios (
+  slug        text primary key,              -- «imya-familiya-xxxx», транслитерация + 4 hex
+  owner_hash  text not null,                 -- sha256(ownerToken); сам токен хранится только в браузере автора
+  html_url    text not null,                 -- Vercel Blob: portfolios/{slug}/index.html
+  pdf_url     text,                          -- Vercel Blob: portfolios/{slug}/resume.pdf
+  unpublished boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
 );
 ```
+Таблица создаётся автоматически при первом обращении. Данные о переходах в тренажёр на сервере не хранятся. Без `DATABASE_URL`/`BLOB_READ_WRITE_TOKEN` вне Vercel используется файловое хранилище `.data/portfolios/` (разработка и тесты).
 
 ## 4. Редактор
 
@@ -246,16 +237,15 @@ VacancyAnalysis {
 ## 6. Экспорт и импорт
 
 ### 6.1. PDF
-1. Клиент отправляет `POST /api/export/pdf` с `{ resume, assets(base64 фото) }`.
-2. Сервер кладёт данные во временное хранилище (in-memory Map с TTL 60 с или Blob) → токен.
-3. Headless Chromium открывает `APP_URL/print/{token}` — та же разметка шаблона и пагинатор, `@page { size: A4; margin: 0 }`, шрифты из `/public/fonts` (с `document.fonts.ready`).
-4. `page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true })` → векторный PDF с выделяемым текстом и встроенными подмножествами шрифтов, фото — встроенный raster.
-5. Ответ — `application/pdf`, имя файла `Фамилия_Имя_Должность.pdf` (через `filename*=UTF-8''`).
-- Route Handler: `runtime = 'nodejs'`, `maxDuration = 60`, `memory` 1024+ МБ в `vercel.json`.
-- Локальная разработка: системный Chrome/Playwright Chromium по `CHROME_EXECUTABLE_PATH`.
-- Запасной путь: кнопка «Печать» → `window.print()` той же страницы.
+1. Браузер берёт уже свёрстанные страницы (`.print-root`, без подсветки вакансии), заменяет фото `blob:` на data URL и собирает CSS всех своих таблиц стилей.
+2. `POST /api/export/pdf` с `{ html, css, filename }` (до 4 МБ).
+3. Сервер открывает headless Chromium (`puppeteer-core`; на Vercel — `@sparticuz/chromium`, локально — `CHROME_EXECUTABLE_PATH`), вставляет документ через `setContent`. Скрипты из HTML удаляются, сеть закрыта: разрешены только `data:` и шрифты `/fonts/*.woff2`, которые сервер отдаёт со своего диска с заголовком CORS.
+4. Перед печатью сервер ждёт загрузки всех шрифтов (`font-display: block`, `document.fonts`), затем `page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, tagged: true })`.
+5. Ответ — `application/pdf`, имя файла `Имя_Фамилия_Должность.pdf` (`filename*=UTF-8''…`).
+- Тест проверяет для каждого шаблона: A4, выделяемую кириллицу и что в PDF встроен шрифт шаблона, а не системный.
+- Запасной путь: «Экспорт → Печать» (`window.print()`, `@page A4`, только лист).
 
-### 6.2. DOCX (`lib/export/docx/`)
+### 6.2. DOCX (`lib/export/docx.ts`, в браузере)
 - Маппер шаблон → DOCX: одноколоночные шаблоны — абзацы со стилями; двухколоночные — таблица без границ на 2 колонки; цветная колонка `creative` — заливка ячейки.
 - Стили Word (Heading1/2, ListBullet) — чтобы файл правился как обычный документ.
 - Шрифт: выбранный шрифт с fallback на Arial/Calibri (кириллица гарантирована), фото — `ImageRun`.
@@ -269,36 +259,34 @@ VacancyAnalysis {
 
 ## 7. Портфолио-сайт
 
-- Модель `Site { templateId: 'aurora'|'grid'|'editorial'; theme; sections: { id; type; hidden }[]; animations: 'none'|'fade'|'slide'; projects: ProjectItem[] }`; данные резюме подтягиваются по ссылке, а не копируются (до публикации).
-- Шаблоны сайта — React-компоненты без клиентских зависимостей (анимации — CSS + небольшой `IntersectionObserver`-скрипт), чтобы один и тот же код рендерился в предпросмотр, в `/p/[slug]` и в статический ZIP.
-- Предпросмотр устройств: iframe с `srcdoc` шириной 1280 / 820 / 390 px и масштабированием.
-- Публикация: `POST /api/publish` → загрузка фото и сгенерированного PDF в Blob → запись в `portfolios` → ответ `{ slug, ownerToken, url }`. `ownerToken` хранится в IndexedDB; обновление/снятие — с заголовком `Authorization: Bearer ownerToken`.
-- `/p/[slug]`: SSR, `revalidate` по тегу `portfolio:{slug}` при обновлении, meta/OG-теги, `noindex` по выбору пользователя.
-- ZIP: `renderToStaticMarkup` шаблона → `index.html` + `styles.css` (собранный CSS шаблона и темы) + `script.js` + `assets/` + `resume.pdf`.
-- Санитизация пользовательских строк, разрешены только http/https/mailto/tel ссылки.
+- Модель `Site { templateId: 'aurora'|'grid'|'editorial'; theme { primary, background, fontHeading, fontBody }; sections: { id; type; hidden }[]; animations: 'none'|'fade'|'slide'; publish?: { slug, ownerToken, publishedAt } }` в IndexedDB; данные берутся из активной версии резюме, проекты — из раздела «Проекты».
+- Генератор `lib/site/render.ts` — чистые функции без React: `renderSite()` → `{ html, css, js, fonts }`. Один результат идёт в превью (iframe `srcdoc`, `sandbox="allow-scripts"`), в публикацию и в ZIP — все три выглядят одинаково.
+- Текст пользователя экранируется; ссылки — только http(s), mailto, tel, иначе `#`. Анимация появления — CSS + небольшой `IntersectionObserver`-скрипт; при `prefers-reduced-motion` и без JS контент виден сразу.
+- Предпросмотр: ширина 1280 / 820 / 390 px с масштабированием.
+- Публикация: `POST /api/publish` с готовым HTML (картинки внутри как data URL) и PDF в base64 → slug и `ownerToken` (возвращается один раз, хранится в браузере). Обновление и снятие — `PATCH`/`DELETE /api/publish/{slug}` с `Authorization: Bearer ownerToken`; чужой токен — 403.
+- `/p/[slug]` — route handler, отдаёт сохранённый HTML; CSP: `default-src 'none'`, скрипт только по sha256-хешу, шрифты с того же домена; кэш CDN 60 с. `/p/[slug]/resume.pdf` — PDF резюме.
+- ZIP (в браузере, `jszip`): `index.html`, `styles.css`, `script.js`, `fonts/`, `assets/`, `resume.pdf`.
 
 ## 8. Интеграция с Navyk
 
-Адаптер `lib/integrations/navyk.ts`. Контракт ниже — целевой; сверить с открытым API в репозитории `navyk` и при расхождении менять только адаптер.
+Контракт сверен с репозиторием navyk (`src/app/api/v1/intake/route.ts`):
 
 ```
-POST {NAVYK_API_URL}/api/external/resume-handoff
-Authorization: Bearer {NAVYK_API_KEY}
+POST {NAVYK_API_URL}/api/v1/intake
+Authorization: Bearer {NAVYK_API_KEY}        — один из INTAKE_API_KEYS в проекте Navyk
 {
-  "source": "cvcraft",
-  "position": "Менеджер по продажам B2B",
-  "vacancy_text": "...(≤ 8000 символов)",
-  "missing_skills": ["Холодные звонки", "amoCRM"],
-  "matched_skills": ["Переговоры"],
-  "match_score": 62,
-  "locale": "ru"
+  "position": "Менеджер по ключевым клиентам",
+  "match_percent": 62,
+  "missing_skills": ["Bitrix24"],            — 1–20 пунктов, обязательно хотя бы один
+  "vacancy_description": "…",                — до 8000 знаков
+  "locale": "ru"                             — ru | uz (en передаётся как ru)
 }
-→ 201 { "session_id": "...", "web_url": "https://.../t/abc", "telegram_url": "https://t.me/<bot>?start=abc", "expires_at": "..." }
+→ 201 { "code": "…", "web_url": "…", "telegram_url": "…" | null, "expires_at": "…" }
 ```
-- Вызов только с сервера (`/api/trainer/handoff`), ключ не попадает в клиент.
-- Перед отправкой — диалог согласия с предпросмотром передаваемых данных; ФИО и контакты не передаются.
-- UI результата: две кнопки (веб / Telegram) + QR-код; ссылка сохраняется в вакансии проекта.
-- Ошибка/недоступность → понятное сообщение и кнопка «Повторить»; без ключа кнопка скрыта (feature flag по `/api/health`).
+- Вызов только с сервера (`/api/trainer/handoff`), ключ в браузер не попадает. Имя, контакты и текст резюме не передаются (`candidate_name` не отправляем).
+- Если недостающих требований нет, в тренажёр уходят частично совпавшие.
+- Перед отправкой — экран согласия с перечнем данных; после — ссылки на веб и Telegram и QR-код; ссылка сохраняется в вакансии проекта.
+- Ошибки Navyk (401, 422, недоступность) переводятся в понятные сообщения; без ключа кнопка заменяется пояснением (`/api/health → trainer.configured`).
 
 ## 9. Безопасность и лимиты
 - Rate limit: AI — 20/мин, экспорт PDF — 10/мин, публикация — 5/мин на IP (in-memory на инстанс + опционально Upstash при наличии).
@@ -318,26 +306,23 @@ Authorization: Bearer {NAVYK_API_KEY}
 paginate (переполнение, keep-with-next, 2 колонки), guard (новые сущности), score-формула, Zod-схемы, docx-маппер (наличие кириллицы, таблиц), router (fallback при 429/таймауте — моки).
 
 ### 11.2. E2E (Playwright)
-AI-провайдеры в e2e мокаются через `page.route` (детерминированность) + отдельный smoke-набор `@live` с реальными ключами.
+Проекты: desktop 1280, tablet 820, mobile Pixel 7. Ответы AI и Navyk в e2e подменяются через `page.route`; PDF собирается настоящим Chromium из Playwright.
 
-| Спека | Сценарий |
+| Спека | Что проверяет |
 |---|---|
-| `build.spec` | `next build` проходит, главная и дашборд отдают 200, нет ошибок в консоли |
-| `responsive.spec` | 390 / 820 / 1280 px: нет горизонтального скролла, редактор переключается на вкладки |
-| `form.spec` | Заполнение всех шагов → значения на листе, валидация email |
-| `editor.spec` | DnD разделов, скрытие, inline-правка, Undo/Redo, перезагрузка → данные сохранены |
-| `templates.spec` | Переключение 5 шаблонов, скриншот-сравнение, переполнение → 2 страницы |
-| `ai.spec` | Улучшение → diff → принять выборочно; flagged-изменение не отмечено; fallback-бейдж «Groq» |
-| `vacancy.spec` | Вставка вакансии → score, списки, `<mark>` на листе, клик по требованию скроллит; загрузка DOCX вакансии |
-| `trainer.spec` | Кнопка «Потренироваться» → диалог согласия → ссылки (мок Navyk) |
-| `export.spec` | PDF: размер A4, текст извлекается (`unpdf`), кириллица, число страниц; DOCX открывается `mammoth`, содержит ФИО; подсветки нет |
-| `import.spec` | Импорт фикстур PDF/DOCX → экран проверки → форма заполнена |
-| `site.spec` | Генерация сайта, 3 шаблона, предпросмотр устройств, публикация → `/p/slug` 200, обновление, снятие, ZIP содержит index.html |
-| `dashboard.spec` | Создать / переименовать / дублировать / удалить, версии под вакансию, восстановление снимка |
+| `shell` | страницы открываются без ошибок, нет горизонтальной прокрутки, 404, тема, провайдер, шрифты |
+| `home-dashboard` | главная, создание, переименование, дублирование, удаление с возвратом, импорт |
+| `editor-shell` | пропорции A4, масштаб, Undo/Redo и клавиши, автосохранение, печать |
+| `templates-form` | 5 композиций, палитра, перенос на 2 страницы, форма, фото, DnD, правка на листе, версии, JSON |
+| `ai-vacancy` | сравнение «было — стало», ошибки AI, перевод, письмо, анализ и подсветка, адаптация, Navyk |
+| `export-import` | PDF для каждого шаблона (A4, текст, встроенный шрифт), 2 страницы, DOCX, импорт, вакансия из файла |
+| `site` | генерация, шаблоны, устройства, публикация, CSP, обновление, чужой токен, снятие, ZIP |
+| `api` | `/api/health`, ошибки 400/413/503 без ключей |
+| `a11y` | axe, WCAG 2.1 AA, обе темы |
 
 ## 12. Деплой (Vercel)
-- `vercel.json`: `functions["app/api/export/pdf/route.ts"] = { memory: 1769, maxDuration: 60 }`.
+- `vercel.json`: для `export/pdf` и `publish` — память 2048 МБ и до 60 с; для AI-маршрутов — до 60 с.
 - Переменные окружения из §5.2 в Production/Preview.
-- Миграции Drizzle — `drizzle-kit push` при деплое (или вручную через Neon).
+- Таблица `portfolios` создаётся автоматически при первой публикации.
 - Vercel Blob store подключается к проекту, токен выдаётся автоматически.
 - Preview-деплои с моками Navyk (`NAVYK_API_KEY` не задан → кнопка скрыта).

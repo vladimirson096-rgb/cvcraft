@@ -6,6 +6,7 @@ import { getAt } from "@/lib/path";
 import { callAI, type Preference } from "./router";
 import { corpus, flattenText } from "./fields";
 import { guardChanges, type FieldChange } from "./guard";
+import { styleIssues } from "./style";
 import { matchScore, verifyEvidence } from "./score";
 import * as P from "./prompts";
 
@@ -23,7 +24,12 @@ function finalize(resume: ResumeIn, raw: z.infer<typeof Changes>["changes"], sco
     .filter((c) => (!scope || scope.has(c.path)) && !seen.has(c.path) && seen.add(c.path))
     .map((c) => ({ path: c.path, before: getAt(resume, c.path), after: c.after.trim(), reason: c.reason }))
     .filter((c): c is { path: string; before: string; after: string; reason: string } => typeof c.before === "string" && c.after !== "" && c.after !== c.before.trim());
-  return guardChanges(changes, corpus(resume), guardOpts);
+  // stock phrases the model added (not ones the user already had) become a visible note in the review
+  return guardChanges(changes, corpus(resume), guardOpts).map((c) => {
+    const before = new Set(styleIssues(c.before));
+    const notes = styleIssues(c.after).filter((n) => !before.has(n));
+    return notes.length ? { ...c, styleNotes: notes } : c;
+  });
 }
 
 export async function improve(input: { resume: ResumeIn; mode: "improve" | "fix" | "tone"; tone?: P.Tone; paths?: string[] }, pref: Preference) {
@@ -47,7 +53,9 @@ export async function coverLetter(input: { resume: ResumeIn; vacancyText: string
   );
   const { newEntities } = await import("./guard");
   const fresh = newEntities(r.data.letter, `${corpus(input.resume)}\n${input.vacancyText}`);
-  return { letter: r.data.letter, warnings: fresh.length ? [`Проверьте факты: ${fresh.join(", ")}`] : [], provider: r.provider, fallback: r.fallback };
+  const stock = styleIssues(r.data.letter);
+  const warnings = [...(fresh.length ? [`Проверьте факты: ${fresh.join(", ")}`] : []), ...(stock.length ? [`Звучит шаблонно: ${stock.join(", ")}`] : [])];
+  return { letter: r.data.letter, warnings, provider: r.provider, fallback: r.fallback };
 }
 
 const Analysis = z.object({

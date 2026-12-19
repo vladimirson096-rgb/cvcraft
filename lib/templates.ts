@@ -24,7 +24,7 @@ export const TEMPLATES: Record<TemplateId, TemplateConfig> = {
   classic: {
     id: "classic",
     name: "Классический",
-    note: "Одна колонка и serif-заголовки — для консервативных отраслей",
+    note: "Одна колонка, заголовки с засечками, контакты строкой под именем",
     headerContacts: true,
     skills: "inline",
     dates: "right",
@@ -33,7 +33,7 @@ export const TEMPLATES: Record<TemplateId, TemplateConfig> = {
   minimal: {
     id: "minimal",
     name: "Минималистичный",
-    note: "Много воздуха, даты отдельной колонкой",
+    note: "Широкие поля, даты в отдельной колонке слева",
     headerContacts: true,
     summaryTitle: "О себе",
     skills: "inline",
