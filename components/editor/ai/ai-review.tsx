@@ -72,7 +72,8 @@ export function AIReviewDialog() {
   const [lastReview, setLastReview] = React.useState<Review | null>(null);
   if (review !== lastReview) {
     setLastReview(review);
-    setSelected(new Set(review?.changes.filter((c) => !c.flagged).map((c) => c.path) ?? []));
+    // new facts and stock phrases need a human look: they start unchecked
+    setSelected(new Set(review?.changes.filter((c) => !c.flagged && !c.styleNotes?.length).map((c) => c.path) ?? []));
   }
   if (!review) return null;
   const close = () => useAI.setState({ review: null });

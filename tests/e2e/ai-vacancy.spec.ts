@@ -45,6 +45,7 @@ test("улучшение: сравнение «было — стало», пра
       changes: [
         { path: "summary", before: "Пять лет…", after: "Пять лет в B2B-продажах оборудования и SaaS: веду сделку от первого звонка до договора.", reason: "Короче" },
         { path: "sections.0.items.0.duties.1", before: "Ведение 40 ключевых клиентов", after: "Вела 40 ключевых клиентов и увеличила их число на 70%", reason: "", flagged: "new-entity", newEntities: ["70%"] },
+        { path: "sections.0.items.0.duties.0", before: "Продажи…", after: "Играла ключевую роль в продажах", reason: "", styleNotes: ["«ключевая роль»"] },
       ],
     });
   });
@@ -58,10 +59,13 @@ test("улучшение: сравнение «было — стало», пра
   const checks = dialog.getByTestId("ai-change-check");
   await expect(checks.nth(0)).toBeChecked();
   await expect(checks.nth(1)).not.toBeChecked();
+  await expect(dialog).toContainText("Звучит шаблонно: «ключевая роль»");
+  await expect(checks.nth(2)).not.toBeChecked();
   await page.getByTestId("ai-apply").click();
   await zone(page, "sheet");
   await expect(sheet(page)).toContainText("веду сделку от первого звонка до договора");
   await expect(sheet(page)).not.toContainText("70%");
+  await expect(sheet(page)).not.toContainText("Играла ключевую роль");
   expect(sentProvider).toBe("auto");
   await page.getByTestId("undo").click();
   await expect(sheet(page)).not.toContainText("веду сделку от первого звонка до договора");
