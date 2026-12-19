@@ -74,16 +74,21 @@ function neonBlobStore(env: NodeJS.ProcessEnv): PortfolioStore {
       const q = await sql();
       const [row] = (await q`select pdf_url, unpublished from portfolios where slug = ${slug}`) as Row[];
       if (!row?.pdf_url || row.unpublished) return null;
-      return new Uint8Array(await (await fetch(row.pdf_url)).arrayBuffer());
+      return new Uint8Array(await (await fetch(row.pdf_url, { cache: "no-store" })).arrayBuffer());
     },
     async save({ slug, ownerHash, html, pdf }) {
-      const { put } = await blob();
-      const opts = { access: "public" as const, addRandomSuffix: false, allowOverwrite: true, token: env.BLOB_READ_WRITE_TOKEN, cacheControlMaxAge: 60 };
+      const { put, del } = await blob();
+      // Every version gets its own blob URL: overwriting one pathname would leave the
+      // old copy in the Blob CDN cache, and an update would not show up right away.
+      const opts = { access: "public" as const, addRandomSuffix: true, token: env.BLOB_READ_WRITE_TOKEN };
       const h = await put(`portfolios/${slug}/index.html`, html, { ...opts, contentType: "text/html; charset=utf-8" });
       const p = pdf ? await put(`portfolios/${slug}/resume.pdf`, Buffer.from(pdf), { ...opts, contentType: "application/pdf" }) : null;
       const q = await sql();
+      const [prev] = (await q`select html_url, pdf_url from portfolios where slug = ${slug}`) as Row[];
       await q`insert into portfolios (slug, owner_hash, html_url, pdf_url) values (${slug}, ${ownerHash}, ${h.url}, ${p?.url ?? null})
         on conflict (slug) do update set html_url = excluded.html_url, pdf_url = coalesce(excluded.pdf_url, portfolios.pdf_url), unpublished = false, updated_at = now()`;
+      const stale = prev ? [prev.html_url, ...(p && prev.pdf_url ? [prev.pdf_url] : [])].filter((u) => u !== h.url && u !== p?.url) : [];
+      if (stale.length) await del(stale, { token: env.BLOB_READ_WRITE_TOKEN }).catch(() => undefined);
     },
     async unpublish(slug) {
       const q = await sql();

@@ -123,5 +123,5 @@
 - [x] 16.1 Доступность: фокус, клавиатура, aria для DnD, контраст AA; Lighthouse ≥ 90 по Performance/Accessibility. _axe (WCAG 2.1 AA): 0 нарушений на главной, дашборде, в редакторе и UI-ките в обеих темах (`tests/e2e/a11y.spec.ts`). Lighthouse главной в песочнице: Accessibility 100, Best Practices 100, SEO 100, Performance 89 (эмуляция медленного телефона; было 66)._
 - [x] 16.2 Состояния ошибок и пустые состояния во всех панелях, тексты интерфейса на русском.
 - [x] 16.3 `vercel.json` (память и таймаут для PDF), переменные окружения, подключение Neon и Blob. _`vercel.json`, `.env.example`, инструкция в README; Neon и Blob подключаются при создании проекта в Vercel._
-- [ ] 16.4 Деплой Preview → прогон e2e против Preview URL → Production. _Ждёт репозиторий на GitHub и ключи — см. ответ в чате._
+- [x] 16.4 Деплой на Vercel (проект `cvcraft`, https://cvcraft-11-d08f.vercel.app), Neon + Blob подключены, e2e прогнан против живого адреса (`E2E_BASE_URL=… npx playwright test`). Ключи Gemini/Groq/Navyk владелец вносит сам в настройках Vercel.
 - [x] 16.5 README: запуск локально, переменные окружения, архитектура, как добавить шаблон.

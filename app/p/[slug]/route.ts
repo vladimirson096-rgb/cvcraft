@@ -19,7 +19,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/p/[slug]">) {
       "content-security-policy": SITE_CSP,
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
-      "cache-control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+      "cache-control": "public, max-age=0, must-revalidate",
     },
   });
 }

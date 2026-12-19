@@ -10,7 +10,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/p/[slug]/resume.pdf
     headers: {
       "content-type": "application/pdf",
       "content-disposition": `inline; filename="${slug}.pdf"`,
-      "cache-control": "public, max-age=0, s-maxage=60",
+      "cache-control": "public, max-age=0, must-revalidate",
     },
   });
 }
